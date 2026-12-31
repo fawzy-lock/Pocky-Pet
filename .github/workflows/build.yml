@@ -12,10 +12,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
-      - run: unzip -o PocketPet-phase1.zip
-      - run: gradle assembleDebug
+      - run: unzip -o PocketPet-v0.4-phase1.zip
+      - name: Test and build
+        run: gradle testDebugUnitTest assembleDebug
         working-directory: PocketPet
+      - name: Make sure this APK cannot replace Pocket Pet 0.3
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)
+          id=$("$aapt2" dump packagename PocketPet/app/build/outputs/apk/debug/app-debug.apk)
+          echo "Application ID: $id"
+          test "$id" = "io.github.pocketpet.preview"
+          cp PocketPet/app/build/outputs/apk/debug/app-debug.apk PocketPet-Preview.apk
       - uses: actions/upload-artifact@v6
         with:
-          name: PocketPet-apk
-          path: PocketPet/app/build/outputs/apk/debug/app-debug.apk
+          name: PocketPet-Preview-apk
+          path: PocketPet-Preview.apk
+          if-no-files-found: error
